@@ -48,25 +48,43 @@ interface EpubChapterPanelProps {
   onSelectChapterText: (text: string, chapterTitle: string, bookTitle: string) => void;
   currentText: string;
   onChapterFinished?: () => void;
+  doc: LoadedDocument | null;
+  setDoc: (doc: LoadedDocument | null) => void;
+  selectedChapterIndex: number;
+  setSelectedChapterIndex: (idx: number) => void;
+  selectedIndices: number[];
+  setSelectedIndices: (indices: number[]) => void;
+  isMultiSelectMode: boolean;
+  setIsMultiSelectMode: (multi: boolean) => void;
+  isSchemeOpen: boolean;
+  setIsSchemeOpen: (open: boolean) => void;
+  theme?: "dark" | "light";
 }
 
 export default function EpubChapterPanel({
   onSelectChapterText,
   currentText,
+  doc,
+  setDoc,
+  selectedChapterIndex,
+  setSelectedChapterIndex,
+  selectedIndices,
+  setSelectedIndices,
+  isMultiSelectMode,
+  setIsMultiSelectMode,
+  isSchemeOpen,
+  setIsSchemeOpen,
+  theme = "dark",
 }: EpubChapterPanelProps) {
-  const [doc, setDoc] = useState<LoadedDocument | null>(null);
-  const [selectedChapterIndex, setSelectedChapterIndex] = useState<number>(0);
+  const isLight = theme === "light";
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [loadingStatus, setLoadingStatus] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
-  const [isSchemeOpen, setIsSchemeOpen] = useState<boolean>(true);
   const [searchFilter, setSearchFilter] = useState<string>("");
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Multi-chapter selection states
-  const [isMultiSelectMode, setIsMultiSelectMode] = useState<boolean>(false);
-  const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
+  // Multi-chapter selection helper states
   const [rangeStart, setRangeStart] = useState<number>(1);
   const [rangeEnd, setRangeEnd] = useState<number>(2);
   const [includeChapterHeaders, setIncludeChapterHeaders] = useState<boolean>(true);
@@ -321,42 +339,50 @@ export default function EpubChapterPanel({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`w-full bg-slate-950/70 rounded-2xl border transition-all p-4 space-y-3 shadow-xl ${
+      className={`w-full rounded-2xl border transition-all p-4 space-y-3 shadow-xl ${
+        isLight
+          ? "bg-white border-slate-200 text-slate-900 shadow-slate-200/50"
+          : "bg-slate-950/70 border-sky-500/20 shadow-sky-950/20"
+      } ${
         isDragging
           ? "border-sky-400 bg-sky-950/30 ring-2 ring-sky-400/40"
-          : "border-sky-500/20 shadow-sky-950/20"
+          : ""
       }`}
     >
       {/* Upload & Title Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+      <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b pb-3 ${
+        isLight ? "border-slate-200" : "border-slate-800/80"
+      }`}>
         <div className="flex items-center gap-3">
           <div
             className={`p-2.5 rounded-xl border ${
               doc?.type === "pdf"
-                ? "bg-rose-500/20 border-rose-500/30 text-rose-400"
-                : "bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border-sky-500/30 text-sky-400"
+                ? isLight ? "bg-rose-50 border-rose-200 text-rose-600" : "bg-rose-500/20 border-rose-500/30 text-rose-400"
+                : isLight ? "bg-sky-50 border-sky-200 text-sky-600" : "bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border-sky-500/30 text-sky-400"
             }`}
           >
             {doc?.type === "pdf" ? <File className="w-5 h-5" /> : <BookOpen className="w-5 h-5" />}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-semibold text-sm text-slate-100 flex items-center gap-1.5">
+              <h3 className={`font-semibold text-sm flex items-center gap-1.5 ${
+                isLight ? "text-slate-900" : "text-slate-100"
+              }`}>
                 Carga de Libros y Documentos
               </h3>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
                   EPUB
                 </span>
-                <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                   PDF
                 </span>
-                <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">
                   Esquema de Capítulos
                 </span>
               </div>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className={`text-xs mt-0.5 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
               {doc
                 ? `${doc.title} ${doc.author && doc.author !== "Autor desconocido" ? `— ${doc.author}` : ""} ${
                     doc.type === "pdf" && doc.totalPages ? `(${doc.totalPages} páginas)` : ""
@@ -398,15 +424,23 @@ export default function EpubChapterPanel({
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isLoading}
-                className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer"
+                className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
+                  isLight
+                    ? "bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-800"
+                    : "bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white"
+                }`}
                 title="Cambiar archivo EPUB o PDF"
               >
-                <UploadCloud className="w-3.5 h-3.5 text-sky-400" />
+                <UploadCloud className="w-3.5 h-3.5 text-sky-500" />
                 <span>Cambiar Documento</span>
               </button>
               <button
                 onClick={handleCloseDocument}
-                className="p-1.5 rounded-lg bg-slate-900/80 hover:bg-red-500/20 text-slate-400 hover:text-red-400 border border-slate-800 transition-colors cursor-pointer"
+                className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                  isLight
+                    ? "bg-slate-100 border-slate-300 hover:bg-red-50 text-slate-500 hover:text-red-600"
+                    : "bg-slate-900/80 border-slate-800 hover:bg-red-500/20 text-slate-400 hover:text-red-400"
+                }`}
                 title="Cerrar documento actual"
               >
                 <X className="w-4 h-4" />
@@ -417,7 +451,11 @@ export default function EpubChapterPanel({
       </div>
 
       {/* Multi-Chapter Checkbox Selector Bar */}
-      <div className="p-2.5 rounded-xl bg-gradient-to-r from-slate-900/90 via-sky-950/20 to-indigo-950/20 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+      <div className={`p-2.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm ${
+        isLight
+          ? "bg-sky-50/50 border-sky-200"
+          : "bg-gradient-to-r from-slate-900/90 via-sky-950/20 to-indigo-950/20 border-slate-800"
+      }`}>
         <label className="flex items-center gap-2.5 cursor-pointer select-none">
           <input
             type="checkbox"
@@ -437,16 +475,16 @@ export default function EpubChapterPanel({
                 }
               }
             }}
-            className="w-4 h-4 rounded border-slate-700 text-sky-500 focus:ring-sky-500/30 bg-slate-950 cursor-pointer accent-sky-500 shrink-0"
+            className="w-4 h-4 rounded border-slate-300 text-sky-500 focus:ring-sky-500/30 bg-white dark:bg-slate-950 cursor-pointer accent-sky-500 shrink-0"
           />
           <div className="flex items-center gap-1.5">
-            <Layers className="w-4 h-4 text-sky-400" />
-            <span className="text-xs font-semibold text-slate-100">
+            <Layers className="w-4 h-4 text-sky-500" />
+            <span className={`text-xs font-semibold ${isLight ? "text-slate-900" : "text-slate-100"}`}>
               Cargar múltiples capítulos a la vez en el editor
             </span>
           </div>
         </label>
-        <span className="text-[11px] text-slate-400 sm:text-right">
+        <span className={`text-[11px] sm:text-right ${isLight ? "text-slate-600" : "text-slate-400"}`}>
           {isMultiSelectMode
             ? "Modo activo: Marca manualmente los capítulos que desees unir"
             : "Marca esta casilla para seleccionar y unir varios capítulos al cargarlos"}
@@ -465,24 +503,30 @@ export default function EpubChapterPanel({
       {doc && (
         <div className="space-y-3 pt-1">
           {/* Active Chapter Status & Quick Controls */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
+          <div className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-xl border transition-colors ${
+            isLight
+              ? "bg-slate-100/90 border-slate-200 text-slate-900 shadow-sm"
+              : "bg-slate-900/60 border-slate-800/80 text-slate-100"
+          }`}>
             <div className="flex items-center gap-2.5 min-w-0">
               <span
                 className={`shrink-0 text-xs font-mono px-2 py-0.5 rounded font-medium ${
                   isMultiSelectMode
                     ? selectedIndices.length > 0
-                      ? "bg-sky-500/20 text-sky-300 border border-sky-500/30"
-                      : "bg-slate-800 text-slate-400 border border-slate-700"
+                      ? isLight ? "bg-sky-200 text-sky-900 border border-sky-300" : "bg-sky-500/20 text-sky-300 border border-sky-500/30"
+                      : isLight ? "bg-slate-200 text-slate-700 border border-slate-300" : "bg-slate-800 text-slate-400 border border-slate-700"
                     : doc.type === "pdf"
-                    ? "bg-rose-500/10 text-rose-300 border border-rose-500/20"
-                    : "bg-indigo-500/10 text-indigo-300 border border-indigo-500/20"
+                    ? isLight ? "bg-rose-100 text-rose-900 border border-rose-300" : "bg-rose-500/10 text-rose-300 border border-rose-500/20"
+                    : isLight ? "bg-indigo-100 text-indigo-900 border border-indigo-300" : "bg-indigo-500/10 text-indigo-300 border border-indigo-500/20"
                 }`}
               >
                 {isMultiSelectMode
                   ? `${selectedIndices.length} ${selectedIndices.length === 1 ? "Cap. marcado" : "Caps. marcados"}`
                   : `${doc.type.toUpperCase()} • Cap. ${selectedChapterIndex + 1} de ${doc.chapters.length}`}
               </span>
-              <h4 className="text-xs font-semibold text-slate-200 truncate" title={activeChapter?.title}>
+              <h4 className={`text-xs font-semibold truncate ${
+                isLight ? "text-slate-900" : "text-slate-200"
+              }`} title={activeChapter?.title}>
                 {isMultiSelectMode
                   ? selectedIndices.length > 0
                     ? `Capítulos a unir: ${selectedIndices.map((i) => i + 1).join(", ")}`
@@ -498,7 +542,11 @@ export default function EpubChapterPanel({
                   <button
                     onClick={handlePrevChapter}
                     disabled={selectedChapterIndex === 0}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-30 disabled:pointer-events-none text-xs flex items-center gap-1 transition-all cursor-pointer"
+                    className={`px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 transition-all cursor-pointer font-medium disabled:opacity-30 disabled:pointer-events-none ${
+                      isLight
+                        ? "bg-white hover:bg-slate-200 text-slate-800 border border-slate-300 shadow-sm"
+                        : "bg-slate-800 hover:bg-slate-700 text-slate-300"
+                    }`}
                     title="Capítulo Anterior"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
@@ -507,7 +555,11 @@ export default function EpubChapterPanel({
                   <button
                     onClick={handleNextChapter}
                     disabled={selectedChapterIndex === doc.chapters.length - 1}
-                    className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-sky-300 disabled:opacity-30 disabled:pointer-events-none text-xs flex items-center gap-1 transition-all font-medium cursor-pointer"
+                    className={`px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1 transition-all font-semibold cursor-pointer disabled:opacity-30 disabled:pointer-events-none ${
+                      isLight
+                        ? "bg-sky-500 text-slate-950 border-sky-600 hover:bg-sky-400 shadow-sm"
+                        : "bg-sky-500/20 hover:bg-sky-500/30 border-sky-500/30 text-sky-300"
+                    }`}
                     title="Siguiente Capítulo"
                   >
                     Siguiente
@@ -519,14 +571,18 @@ export default function EpubChapterPanel({
               {/* Toggle Scheme Dropdown */}
               <button
                 onClick={() => setIsSchemeOpen(!isSchemeOpen)}
-                className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                className={`px-3 py-1 rounded-lg text-xs flex items-center gap-1.5 transition-all cursor-pointer font-medium ${
+                  isLight
+                    ? "bg-white hover:bg-slate-200 text-slate-800 border border-slate-300 shadow-sm"
+                    : "bg-slate-800 hover:bg-slate-700 text-slate-200"
+                }`}
               >
-                <ListOrdered className="w-3.5 h-3.5 text-sky-400" />
+                <ListOrdered className="w-3.5 h-3.5 text-sky-500" />
                 <span>Esquema ({doc.chapters.length})</span>
                 {isSchemeOpen ? (
-                  <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+                  <ChevronUp className="w-3.5 h-3.5 opacity-60" />
                 ) : (
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                  <ChevronDown className="w-3.5 h-3.5 opacity-60" />
                 )}
               </button>
             </div>
@@ -534,55 +590,83 @@ export default function EpubChapterPanel({
 
           {/* Chapter Scheme / Index Tree Drawer */}
           {isSchemeOpen && (
-            <div className="bg-slate-900/90 rounded-xl border border-slate-800 p-3 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className={`rounded-xl border p-3.5 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200 ${
+              isLight
+                ? "bg-slate-50 border-slate-200 text-slate-900 shadow-sm"
+                : "bg-slate-900/90 border-slate-800 text-slate-100"
+            }`}>
               
               {/* Header & Search */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-2 border-b border-slate-800">
+              <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-2 border-b ${
+                isLight ? "border-slate-200" : "border-slate-800"
+              }`}>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                    <ListOrdered className="w-4 h-4 text-sky-400" />
+                  <span className={`text-xs font-semibold flex items-center gap-1.5 ${
+                    isLight ? "text-slate-900" : "text-slate-300"
+                  }`}>
+                    <ListOrdered className="w-4 h-4 text-sky-500" />
                     Índice de Capítulos ({doc.chapters.length})
                   </span>
                   {doc.type === "pdf" && (
-                    <span className="text-[10px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                      isLight ? "bg-white text-slate-700 border-slate-300" : "bg-slate-950 text-slate-400 border-slate-800"
+                    }`}>
                       {doc.hasEmbeddedOutline ? "Esquema original del PDF" : "Esquema generado"}
                     </span>
                   )}
                 </div>
                 <div className="relative w-full sm:w-56">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-500" />
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-400" />
                   <input
                     type="text"
                     placeholder="Buscar capítulo o pág..."
                     value={searchFilter}
                     onChange={(e) => setSearchFilter(e.target.value)}
-                    className="w-full bg-slate-950 text-xs text-slate-200 placeholder:text-slate-600 pl-8 pr-2.5 py-1 rounded-lg border border-slate-800 focus:outline-none focus:border-sky-500/50"
+                    className={`w-full text-xs pl-8 pr-2.5 py-1 rounded-lg border focus:outline-none focus:ring-1 focus:ring-sky-500 transition-all ${
+                      isLight
+                        ? "bg-white text-slate-900 placeholder:text-slate-400 border-slate-300"
+                        : "bg-slate-950 text-slate-200 placeholder:text-slate-600 border-slate-800"
+                    }`}
                   />
                 </div>
               </div>
 
               {/* Multi-Selection Control Toolbar (when in Multi-select mode) */}
               {isMultiSelectMode && (
-                <div className="p-3 bg-slate-950/80 rounded-xl border border-sky-500/30 space-y-2.5 shadow-inner">
+                <div className={`p-3 rounded-xl border space-y-2.5 shadow-inner ${
+                  isLight
+                    ? "bg-sky-50/80 border-sky-200 text-slate-900"
+                    : "bg-slate-950/80 border-sky-500/30 text-slate-100"
+                }`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <button
                         onClick={handleSelectAll}
-                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer"
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer ${
+                          isLight
+                            ? "bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 shadow-sm"
+                            : "bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        }`}
                       >
-                        <CheckSquare className="w-3.5 h-3.5 text-sky-400" />
+                        <CheckSquare className="w-3.5 h-3.5 text-sky-500" />
                         <span>Seleccionar todos</span>
                       </button>
                       <button
                         onClick={handleDeselectAll}
-                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 text-xs transition-colors cursor-pointer"
+                        className={`px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
+                          isLight
+                            ? "bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 shadow-sm"
+                            : "bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200"
+                        }`}
                       >
                         <span>Limpiar</span>
                       </button>
                     </div>
 
                     <div className="flex items-center gap-2 text-xs">
-                      <label className="flex items-center gap-1.5 cursor-pointer text-slate-300 text-[11px] select-none">
+                      <label className={`flex items-center gap-1.5 cursor-pointer text-[11px] select-none ${
+                        isLight ? "text-slate-800 font-medium" : "text-slate-300"
+                      }`}>
                         <input
                           type="checkbox"
                           checked={includeChapterHeaders}
@@ -591,7 +675,7 @@ export default function EpubChapterPanel({
                             setIncludeChapterHeaders(val);
                             if (doc) combineAndLoadChapters(doc, selectedIndices, val);
                           }}
-                          className="w-3.5 h-3.5 rounded border-slate-700 text-sky-500 bg-slate-900 cursor-pointer accent-sky-500"
+                          className="w-3.5 h-3.5 rounded border-slate-400 text-sky-500 cursor-pointer accent-sky-500"
                         />
                         <span>Incluir títulos (=== Cap ===)</span>
                       </label>
@@ -599,36 +683,48 @@ export default function EpubChapterPanel({
                   </div>
 
                   {/* Range selection row */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
-                    <div className="flex items-center gap-2 text-xs text-slate-300">
-                      <span className="text-slate-400 text-[11px]">Rango rápido:</span>
-                      <span className="text-[11px]">Del Cap.</span>
+                  <div className={`flex flex-wrap items-center justify-between gap-2 pt-2 border-t ${
+                    isLight ? "border-slate-200" : "border-slate-800/80"
+                  }`}>
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className={`text-[11px] ${isLight ? "text-slate-600 font-medium" : "text-slate-400"}`}>Rango rápido:</span>
+                      <span className={`text-[11px] ${isLight ? "text-slate-700" : "text-slate-300"}`}>Del Cap.</span>
                       <input
                         type="number"
                         min={1}
                         max={doc.chapters.length}
                         value={rangeStart}
                         onChange={(e) => setRangeStart(parseInt(e.target.value, 10) || 1)}
-                        className="w-12 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-xs text-center text-white focus:outline-none focus:border-sky-500"
+                        className={`w-12 border rounded px-1.5 py-0.5 text-xs text-center focus:outline-none focus:ring-1 focus:ring-sky-500 ${
+                          isLight ? "bg-white text-slate-900 border-slate-300" : "bg-slate-900 border-slate-700 text-white"
+                        }`}
                       />
-                      <span className="text-[11px]">al</span>
+                      <span className={`text-[11px] ${isLight ? "text-slate-700" : "text-slate-300"}`}>al</span>
                       <input
                         type="number"
                         min={1}
                         max={doc.chapters.length}
                         value={rangeEnd}
                         onChange={(e) => setRangeEnd(parseInt(e.target.value, 10) || 1)}
-                        className="w-12 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-xs text-center text-white focus:outline-none focus:border-sky-500"
+                        className={`w-12 border rounded px-1.5 py-0.5 text-xs text-center focus:outline-none focus:ring-1 focus:ring-sky-500 ${
+                          isLight ? "bg-white text-slate-900 border-slate-300" : "bg-slate-900 border-slate-700 text-white"
+                        }`}
                       />
                       <button
                         onClick={handleApplyRange}
-                        className="px-2.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs font-semibold transition-all cursor-pointer"
+                        className={`px-2.5 py-0.5 rounded border text-xs font-semibold transition-all cursor-pointer ${
+                          isLight
+                            ? "bg-sky-500 text-slate-950 border-sky-600 hover:bg-sky-400 shadow-sm"
+                            : "bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border-sky-500/30"
+                        }`}
                       >
                         Seleccionar Rango
                       </button>
                     </div>
 
-                    <div className="text-xs font-mono text-sky-400 bg-sky-950/40 border border-sky-500/20 px-2.5 py-1 rounded-lg">
+                    <div className={`text-xs font-mono px-2.5 py-1 rounded-lg border font-semibold ${
+                      isLight ? "bg-sky-100 text-sky-900 border-sky-300" : "text-sky-400 bg-sky-950/40 border-sky-500/20"
+                    }`}>
                       {selectedIndices.length} de {doc.chapters.length} caps. • ~{selectedChaptersTotalWords.toLocaleString()} palabras
                     </div>
                   </div>
@@ -649,24 +745,32 @@ export default function EpubChapterPanel({
                         key={`chapter-row-${chap.index}-${chap.id}`}
                         onClick={() => handleSelectChapter(chap.index)}
                         style={{ paddingLeft: indentLevel > 0 ? `${indentLevel + 12}px` : "12px" }}
-                        className={`w-full text-left py-2 pr-3 rounded-lg text-xs transition-all flex items-center justify-between gap-2 group cursor-pointer ${
-                          isMultiSelectMode
+                        className={`w-full text-left py-2 pr-3 rounded-lg text-xs transition-all flex items-center justify-between gap-2 group cursor-pointer border ${
+                          isLight
+                            ? isMultiSelectMode
+                              ? isMultiSelected
+                                ? "bg-sky-100 border-sky-300 text-slate-900 font-semibold shadow-sm"
+                                : "bg-white hover:bg-slate-100 text-slate-700 border-slate-200"
+                              : isSingleActive
+                              ? "bg-sky-100 border-sky-300 text-slate-900 font-semibold shadow-sm"
+                              : "bg-white hover:bg-slate-100 text-slate-700 border-slate-200"
+                            : isMultiSelectMode
                             ? isMultiSelected
-                              ? "bg-sky-500/20 text-sky-100 border border-sky-500/40 font-medium shadow-sm"
-                              : "bg-slate-950/40 hover:bg-slate-800/80 text-slate-400 hover:text-slate-200 border border-transparent"
+                              ? "bg-sky-500/20 text-sky-100 border-sky-500/40 font-medium shadow-sm"
+                              : "bg-slate-950/40 hover:bg-slate-800/80 text-slate-400 hover:text-slate-200 border-transparent"
                             : isSingleActive
-                            ? "bg-sky-500/20 text-sky-200 border border-sky-500/40 font-medium"
-                            : "bg-slate-950/40 hover:bg-slate-800/80 text-slate-300 border border-transparent"
+                            ? "bg-sky-500/20 text-sky-200 border-sky-500/40 font-medium"
+                            : "bg-slate-950/40 hover:bg-slate-800/80 text-slate-300 border-transparent"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           {/* Checkbox icon for multi-select, number badge for single */}
                           {isMultiSelectMode ? (
-                            <div className="shrink-0 text-sky-400">
+                            <div className="shrink-0 text-sky-500">
                               {isMultiSelected ? (
-                                <CheckSquare className="w-4 h-4 text-sky-400" />
+                                <CheckSquare className="w-4 h-4 text-sky-500" />
                               ) : (
-                                <Square className="w-4 h-4 text-slate-600 group-hover:text-slate-400" />
+                                <Square className={`w-4 h-4 ${isLight ? "text-slate-400 group-hover:text-slate-600" : "text-slate-600 group-hover:text-slate-400"}`} />
                               )}
                             </div>
                           ) : (
@@ -674,6 +778,8 @@ export default function EpubChapterPanel({
                               className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-mono shrink-0 ${
                                 isSingleActive
                                   ? "bg-sky-500 text-slate-950 font-bold"
+                                  : isLight
+                                  ? "bg-slate-200 text-slate-700 group-hover:bg-slate-300"
                                   : "bg-slate-800 text-slate-400 group-hover:bg-slate-700"
                               }`}
                             >
@@ -682,27 +788,33 @@ export default function EpubChapterPanel({
                           )}
 
                           <span className="truncate">
-                            <span className="font-mono text-[11px] text-slate-500 mr-1.5">
+                            <span className={`font-mono text-[11px] mr-1.5 ${
+                              isLight ? "text-slate-500" : "text-slate-500"
+                            }`}>
                               Cap. {chap.index + 1}:
                             </span>
-                            {chap.title}
+                            <span className={isLight ? "text-slate-900" : "text-slate-100"}>
+                              {chap.title}
+                            </span>
                           </span>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
                           {chap.startPage !== undefined && (
-                            <span className="text-[10px] font-mono text-slate-400 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800/80">
+                            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+                              isLight ? "bg-slate-100 text-slate-700 border-slate-300" : "bg-slate-900 text-slate-400 border-slate-800/80"
+                            }`}>
                               {chap.startPage === chap.endPage ? `Pág. ${chap.startPage}` : `Págs. ${chap.startPage}-${chap.endPage}`}
                             </span>
                           )}
-                          <span className="text-[10px] font-mono text-slate-500">
+                          <span className={`text-[10px] font-mono ${isLight ? "text-slate-500" : "text-slate-500"}`}>
                             {wordCount.toLocaleString()} pal.
                           </span>
                           {!isMultiSelectMode && (
                             isSingleActive ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-sky-400" />
+                              <CheckCircle2 className="w-3.5 h-3.5 text-sky-500" />
                             ) : (
-                              <span className="text-[10px] text-sky-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <span className="text-[10px] text-sky-500 opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
                                 Cargar →
                               </span>
                             )
@@ -712,7 +824,7 @@ export default function EpubChapterPanel({
                     );
                   })
                 ) : (
-                  <p className="text-xs text-slate-500 text-center py-4">
+                  <p className={`text-xs text-center py-4 ${isLight ? "text-slate-500" : "text-slate-500"}`}>
                     No se encontraron capítulos con la búsqueda.
                   </p>
                 )}
@@ -720,15 +832,17 @@ export default function EpubChapterPanel({
 
               {/* Direct Action button for multi-select */}
               {isMultiSelectMode && (
-                <div className="pt-2 border-t border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                  <div className="text-xs text-slate-400">
+                <div className={`pt-2.5 border-t flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 ${
+                  isLight ? "border-slate-200" : "border-slate-800"
+                }`}>
+                  <div className="text-xs">
                     {selectedIndices.length === 0 ? (
-                      <span className="text-amber-400/90 font-medium">
+                      <span className={`font-medium ${isLight ? "text-amber-700" : "text-amber-400/90"}`}>
                         Selecciona uno o más capítulos arriba para cargarlos al editor.
                       </span>
                     ) : (
-                      <span>
-                        <strong className="text-white">{selectedIndices.length}</strong> {selectedIndices.length === 1 ? "capítulo seleccionado" : "capítulos seleccionados"} (~{selectedChaptersTotalWords.toLocaleString()} palabras).
+                      <span className={isLight ? "text-slate-700" : "text-slate-400"}>
+                        <strong className={isLight ? "text-slate-900" : "text-white"}>{selectedIndices.length}</strong> {selectedIndices.length === 1 ? "capítulo seleccionado" : "capítulos seleccionados"} (~{selectedChaptersTotalWords.toLocaleString()} palabras).
                       </span>
                     )}
                   </div>
@@ -751,16 +865,20 @@ export default function EpubChapterPanel({
 
           {/* Quick Banner for Next Chapter (Single Mode) */}
           {!isMultiSelectMode && selectedChapterIndex < doc.chapters.length - 1 && (
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs">
+            <div className={`flex items-center justify-between p-2.5 rounded-xl border text-xs ${
+              isLight
+                ? "bg-indigo-50/90 border-indigo-200 text-indigo-900"
+                : "bg-indigo-500/10 border-indigo-500/20 text-xs"
+            }`}>
               <div className="flex items-center gap-2 min-w-0">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0 animate-pulse" />
-                <span className="text-indigo-200 truncate">
-                  Siguiente capítulo listo: <strong className="text-white">{doc.chapters[selectedChapterIndex + 1].title}</strong>
+                <Sparkles className={`w-3.5 h-3.5 shrink-0 animate-pulse ${isLight ? "text-indigo-600" : "text-indigo-400"}`} />
+                <span className={`truncate ${isLight ? "text-indigo-900" : "text-indigo-200"}`}>
+                  Siguiente capítulo listo: <strong className={isLight ? "text-slate-900 font-bold" : "text-white"}>{doc.chapters[selectedChapterIndex + 1].title}</strong>
                 </span>
               </div>
               <button
                 onClick={handleNextChapter}
-                className="px-2.5 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-semibold shrink-0 transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shrink-0 transition-all flex items-center gap-1 active:scale-95 cursor-pointer shadow-sm"
               >
                 Cargar siguiente
                 <ChevronRight className="w-3.5 h-3.5" />
